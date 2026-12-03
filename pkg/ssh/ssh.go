@@ -35,6 +35,8 @@ const (
 	SuccessfulConnectionResponse = "This is Grafana Private Datasource Connect!"
 )
 
+var channelDumpLine = regexp.MustCompile(`^  #[0-9]+ `)
+
 // Config represents all configurable properties of the ssh package.
 type Config struct {
 	Args []string // deprecated
@@ -448,12 +450,17 @@ func (adapter LoggerWriterAdapter) Write(p []byte) (n int, err error) {
 			adapter.successfulConnectionCallback()
 		}
 
-		// Do not log debug messages if the log level is not debug.
-		if adapter.level != "debug" && strings.HasPrefix(msgStr, "debug") {
+		channelDump := channelDumpLine.Match(msg)
+		// OpenSSH channel dump rows have no debug prefix of their own.
+		if adapter.level != "debug" && (channelDump || strings.HasPrefix(msgStr, "debug")) {
 			continue
 		}
 
-		if err := level.Info(adapter.logger).Log("msg", msgStr); err != nil {
+		logger := level.Info(adapter.logger)
+		if channelDump {
+			logger = level.Debug(adapter.logger)
+		}
+		if err := logger.Log("msg", msgStr); err != nil {
 			return 0, fmt.Errorf("writing log statement")
 		}
 	}

@@ -1,6 +1,7 @@
 package ssh_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -520,6 +521,28 @@ func TestLoggerWriterAdapter(t *testing.T) {
 			l := ssh.NewLoggerWriterAdapter(logger, "debug", nil, cb)
 			_, _ = l.Write(tc.input)
 
+		})
+	}
+}
+
+func TestLoggerWriterAdapterChannelDump(t *testing.T) {
+	const dump = "  #1 example (t4 [forwarded-tcpip])"
+	const failure = "ssh: connection refused"
+
+	for _, logLevel := range []string{"info", "debug"} {
+		t.Run(logLevel, func(t *testing.T) {
+			var output bytes.Buffer
+			adapter := ssh.NewLoggerWriterAdapter(log.NewLogfmtLogger(&output), logLevel, nil, nil)
+			input := []byte(dump + "\r\n" + failure)
+			n, err := adapter.Write(input)
+			require.NoError(t, err)
+			require.Equal(t, len(input), n)
+			assert.Contains(t, output.String(), "level=info msg=\""+failure+"\"")
+			if logLevel == "debug" {
+				assert.Contains(t, output.String(), "level=debug msg=\""+dump+"\"")
+			} else {
+				assert.NotContains(t, output.String(), dump)
+			}
 		})
 	}
 }
