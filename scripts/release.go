@@ -36,12 +36,21 @@ func main() {
 	}
 
 	if *release {
-		releaseCmd := exec.CommandContext(ctx, "gh", "release", "create", nextVer, "--generate-notes")
-		b, err := releaseCmd.CombinedOutput()
+		// Only push the tag. The goreleaser workflow creates the GitHub release as a
+		// draft, uploads the assets, and then publishes it. Releases are immutable, so
+		// a release published here would reject goreleaser's asset uploads.
+		shaCmd := exec.CommandContext(ctx, "gh", "api", "repos/{owner}/{repo}/commits/HEAD", "--jq", ".sha")
+		b, err := shaCmd.CombinedOutput()
 		if err != nil {
-			log.Fatal(err)
+			log.Fatalf("get default branch commit: %v: %s", err, b)
 		}
-		fmt.Println(strings.TrimSpace(string(b)))
+		sha := strings.TrimSpace(string(b))
+
+		tagCmd := exec.CommandContext(ctx, "gh", "api", "repos/{owner}/{repo}/git/refs", "-f", "ref=refs/tags/"+nextVer, "-f", "sha="+sha)
+		if b, err := tagCmd.CombinedOutput(); err != nil {
+			log.Fatalf("create tag %s: %v: %s", nextVer, err, b)
+		}
+		fmt.Printf("Pushed tag %s at %s. The goreleaser workflow will create and publish the release.\n", nextVer, sha)
 		os.Exit(0)
 	}
 }

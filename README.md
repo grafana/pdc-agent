@@ -56,7 +56,9 @@ Create public releases with:
 make release
 ```
 
-The release script reads the latest release from GitHub, increments it one patch version, and then runs `gh release create vX.X.X --generate-notes` with the bumped version. To print the next version without releasing, run:
+The release script reads the latest release from GitHub, increments it one patch version, and pushes that tag on the head of the default branch. The tag starts the [goreleaser workflow](https://github.com/grafana/pdc-agent/actions/workflows/release.yml), which creates the release as a draft, uploads the binaries, and then publishes it with GitHub's generated notes.
+
+Do not create or publish the release yourself, from the GitHub UI or with `gh release create`. GitHub releases in this repository are immutable, so once a release is published no assets can be added and its tag can never be reused. To print the next version without releasing, run:
 
 ```
 go run ./scripts/release.go -next
