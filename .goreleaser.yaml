@@ -82,7 +82,7 @@ docker_manifests:
 checksum:
   name_template: 'checksums.txt'
 snapshot:
-  version_template: '{{ with .Env.SNAPSHOT_TAG }}{{ . }}{{ else }}{{ incpatch .Version }}-next{{ end }}'
+  version_template: '{{ with index .Env "SNAPSHOT_TAG" }}{{ . }}{{ else }}{{ incpatch .Version }}-next{{ end }}'
 changelog:
   use: github-native
 
