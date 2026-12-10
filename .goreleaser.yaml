@@ -1,4 +1,5 @@
 # Make sure to check the documentation at https://goreleaser.com
+version: 2
 project_name: pdc-agent
 before:
   hooks:
@@ -22,7 +23,7 @@ builds:
 
 
 archives:
-  - format: tar.gz
+  - formats: [tar.gz]
     # this name template makes the OS and Arch compatible with the results of uname.
     name_template: >-
       {{ .ProjectName }}_
@@ -34,7 +35,7 @@ archives:
     # use zip for windows archives
     format_overrides:
     - goos: windows
-      format: zip
+      formats: [zip]
     wrap_in_directory: true
 
 dockers:
@@ -81,13 +82,9 @@ docker_manifests:
 checksum:
   name_template: 'checksums.txt'
 snapshot:
-  name_template: '{{ with .Env.SNAPSHOT_TAG }}{{ . }}{{ else }}{{ incpatch .Version }}-next{{ end }}'
+  version_template: '{{ with .Env.SNAPSHOT_TAG }}{{ . }}{{ else }}{{ incpatch .Version }}-next{{ end }}'
 changelog:
-  sort: asc
-  filters:
-    exclude:
-      - '^docs:'
-      - '^test:'
+  use: github-native
 
 # The lines beneath this are called `modelines`. See `:help modeline`
 # Feel free to remove those if you don't want/use them.
